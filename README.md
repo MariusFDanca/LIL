@@ -18,7 +18,13 @@ Numerical solver for commensurate Caputo fractional-order differential systems.
 Numerical solver for non-commensurate Caputo fractional-order differential systems.
 
 [Download LIL_nc — MATLAB Central File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/183478-lil_nc)
+### LIL graphical abstract
 
+![LIL graphical abstract](LIL_graphical_abstract_final.png)
+
+*Graphical overview of the implicit quadratic LIL method,
+its theoretical convergence properties, and numerical
+comparison with the ABM PECE method.*
 ### FO_LE
 Numerical computation of Lyapunov exponents of commensurate and non-commensurate fractional-order dynamical systems using the Benettin algorithm, QR orthonormalization, and the LIL method.
 
