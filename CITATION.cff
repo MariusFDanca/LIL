@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software in your research, please cite it as below."
+title: "LIL: High-Order Methods for Caputo Fractional Differential Equations"
+type: software
+authors:
+  - family-names: Danca
+    given-names: Marius-F.
+    affiliation: "STAR-UBB Institute, Babes-Bolyai University, Romania"
+repository-code: "https://github.com/MariusFDanca/LIL"
+license: MIT
+abstract: "MATLAB implementations of implicit quadratic LIL methods for commensurate and non-commensurate Caputo fractional differential equations, including applications to Lyapunov exponent computation."
+keywords:
+  - fractional calculus
+  - Caputo fractional derivative
+  - fractional differential equations
+  - numerical methods
+  - quadratic interpolation
+  - Lyapunov exponents
+  - MATLAB
