@@ -24,6 +24,10 @@ Numerical computation of Lyapunov exponents of commensurate and non-commensurate
 
 [Download FO_LE — MATLAB Central File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/183619-fo_le)
 
+![FO_LE Graphical Abstract](FO_LE_graphical_abstract.png)
+
+*Numerical computation of Lyapunov exponents for the fractional-order Rabinovich–Fabrikant system using FO_LE, with fractional orders α₁ = α₂ = α₃ = 0.999.*
+
 ## Numerical Examples
 
 This section will include:
