@@ -1,6 +1,6 @@
 
 # LIL — High-Order Methods for Caputo Fractional Differential Equations
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25013195.svg)](https://doi.org/10.5281/zenodo.25013195)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25013194.svg)](https://doi.org/10.5281/zenodo.25013194)
 
 **Author: Marius-F. Danca**
 
