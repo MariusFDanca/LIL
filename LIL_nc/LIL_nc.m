@@ -1,4 +1,4 @@
-function [t,y,itcount,info] = LIL_nc_stable(fun,tspan,y0,alpha,h,tol,maxit,alphatol,param)
+function [t,y,itcount,info] = LIL_nc(fun,tspan,y0,alpha,h,tol,maxit,alphatol,param)
 %
 % Implicit quadratic LIL solver for non-commensurate Caputo FDE
 % systems, with grouping of equal or near-equal fractional orders:
