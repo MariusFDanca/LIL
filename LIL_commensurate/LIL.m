@@ -50,8 +50,9 @@ function [t,y,itcount,info] = LIL(fun,tspan,y0,alpha,h,tol,maxit,param)
 % [t,x] = LIL(RF,[0,200],[1, 1, 1],0.999,0.01);
 %
 % Cite as:
-%   Marius-F. Danca, A High Order Method for Caputo
-%   Fractional Differential Equations, 2026, submitted.
+% Marius-F. Danca, A high-order method for Caputo
+% fractional differential equations,
+% Communications in Analysis and Mechanics, accepted.
 %
     %==========================================================
     % Optional inputs
@@ -204,46 +205,27 @@ function [t,y,itcount,info] = LIL(fun,tspan,y0,alpha,h,tol,maxit,param)
 
     jp1 = j + 1;
 
-    b = jp1.^alpha - j.^alpha;
-
-
-    %==========================================================
-    % Closed-form building blocks
-    %==========================================================
-
-    d0 = ...
-        jp1.^alpha ...
-        - ...
-        j.^alpha;
-
-    d1 = ...
-        jp1.^(alpha+1) ...
-        - ...
-        j.^(alpha+1);
-
-    d2 = ...
-        jp1.^(alpha+2) ...
-        - ...
-        j.^(alpha+2);
-
-
-    A0 = ...
-        d0 / alpha;
-
-
-    A1 = ...
-        jp1 .* d0 / alpha ...
-        - ...
-        d1 / (alpha + 1);
-
-
-    A2 = ...
-        (jp1.^2) .* d0 / alpha ...
-        - ...
-        2 * jp1 .* d1 / (alpha + 1) ...
-        + ...
-        d2 / (alpha + 2);
-
+    % Cancellation-free elementary moments (same LIL quadrature).
+    % j=0: exact beta integrals. j>=1: positive binomial series.
+    A0 = zeros(N,1); A1 = A0; A2 = A0;
+    A0(1) = 1/alpha;
+    A1(1) = 1/(alpha*(alpha+1));
+    A2(1) = 2/(alpha*(alpha+1)*(alpha+2));
+    r = 1./jp1(2:end);
+    scale = jp1(2:end).^(alpha-1);
+    term = ones(size(r));
+    S0 = term; S1 = term/2; S2 = term/3;
+    % r <= 1/2; 60 terms give a negligible truncation error.
+    for ell = 1:60
+        term = term .* r .* ((ell-alpha)/ell);
+        S0 = S0 + term/(ell+1);
+        S1 = S1 + term/(ell+2);
+        S2 = S2 + term/(ell+3);
+    end
+    A0(2:end) = scale.*S0;
+    A1(2:end) = scale.*S1;
+    A2(2:end) = scale.*S2;
+    b = alpha*A0;
 
     J0all = ...
         A0 - A1;
@@ -616,16 +598,8 @@ end
 
 if n >= 3
 
-    for m = 2:n-1
-
-        C(m+1) = ...
-            Iplus(n-m+2) ...
-            + ...
-            Izero(n-m+1) ...
-            + ...
-            Iminus(n-m);
-
-    end
+    m = 2:n-1;
+    C(m+1) = Iplus(n-m+2) + Izero(n-m+1) + Iminus(n-m);
 
 end
 
