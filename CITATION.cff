@@ -3,7 +3,8 @@ message: "If you use this software in your research, please cite it as below."
 title: "LIL: High-Order Methods for Caputo Fractional Differential Equations"
 type: software
 doi: "10.5281/zenodo.25013194"
-date-released: "2026-12-09"
+version: "1.0.1"
+date-released: "2026-12-15"
 authors:
   - family-names: Danca
     given-names: Marius-F.
