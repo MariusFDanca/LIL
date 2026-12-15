@@ -1,4 +1,4 @@
-function [t,y,itcount,info] = LIL_nc(fun,tspan,y0,alpha,h,tol,maxit,alphatol,param)
+function [t,y,itcount,info] = LIL_nc_stable(fun,tspan,y0,alpha,h,tol,maxit,alphatol,param)
 %
 % Implicit quadratic LIL solver for non-commensurate Caputo FDE
 % systems, with grouping of equal or near-equal fractional orders:
@@ -48,9 +48,10 @@ function [t,y,itcount,info] = LIL_nc(fun,tspan,y0,alpha,h,tol,maxit,alphatol,par
 % [t,x] = LIL_nc(RF,[0,200],[1, 1, 1],[0.999,0.998,.997],0.01);
 %
 % Cite as:
-%   Marius-F. Danca, A High Order Method for Caputo Fractional
-%   Differential Equations, Communications in Analysis and
-%   Mechanics, accepted.
+% Marius-F. Danca, A high-order method for Caputo
+% fractional differential equations,
+% Communications in Analysis and Mechanics, accepted.
+%
 
 
 % ============================================================
@@ -239,22 +240,27 @@ for g = 1:ng
     facP_group(g) = h^ag / gamma(ag+1);
     facC_group(g) = h^ag / gamma(ag);
 
-    % Fractional Adams--Bashforth predictor weights
-    B{g} = jp1.^ag - j.^ag;
-
-    % Elementary moments
-    d0 = jp1.^ag       - j.^ag;
-    d1 = jp1.^(ag+1)   - j.^(ag+1);
-    d2 = jp1.^(ag+2)   - j.^(ag+2);
-
-    A0 = d0 / ag;
-
-    A1 = jp1 .* d0 / ag ...
-       - d1 / (ag + 1);
-
-    A2 = (jp1.^2) .* d0 / ag ...
-       - 2 * jp1 .* d1 / (ag + 1) ...
-       + d2 / (ag + 2);
+    % Cancellation-free elementary moments (same LIL quadrature).
+    % j=0: exact beta integrals. j>=1: positive binomial series.
+    A0 = zeros(N,1); A1 = A0; A2 = A0;
+    A0(1) = 1/ag;
+    A1(1) = 1/(ag*(ag+1));
+    A2(1) = 2/(ag*(ag+1)*(ag+2));
+    r = 1./jp1(2:end);
+    scale = jp1(2:end).^(ag-1);
+    term = ones(size(r));
+    S0 = term; S1 = term/2; S2 = term/3;
+    % r <= 1/2; 60 terms give a negligible truncation error.
+    for ell = 1:60
+        term = term .* r .* ((ell-ag)/ell);
+        S0 = S0 + term/(ell+1);
+        S1 = S1 + term/(ell+2);
+        S2 = S2 + term/(ell+3);
+    end
+    A0(2:end) = scale.*S0;
+    A1(2:end) = scale.*S1;
+    A2(2:end) = scale.*S2;
+    B{g} = ag*A0;
 
     % Linear startup contribution
     J0all{g} = A0 - A1;
@@ -563,14 +569,8 @@ end
 
 if n >= 3
 
-    for m = 2:n-1
-
-        C(m+1) = ...
-            Iplus(n-m+2) ...
-            + Izero(n-m+1) ...
-            + Iminus(n-m);
-
-    end
+    m = 2:n-1;
+    C(m+1) = Iplus(n-m+2) + Izero(n-m+1) + Iminus(n-m);
 
 end
 
