@@ -200,8 +200,8 @@ if any(~isfinite(f0))
     error('fun(t0,y0) returned NaN or Inf.');
 end
 
-fval = zeros(d,N+1);
-fval(:,1) = f0;
+fval = zeros(N+1,d);
+fval(1,:) = f0.';
 
 itcount = zeros(N,1);
 
@@ -229,6 +229,11 @@ J1all  = cell(ng,1);
 Iplus  = cell(ng,1);
 Izero  = cell(ng,1);
 Iminus = cell(ng,1);
+K = cell(ng,1); % Reversed predictor and corrector weights
+edge0 = cell(ng,1);
+edge1 = cell(ng,1);
+new0 = zeros(ng,1);
+newQ = zeros(ng,1);
 
 j   = (0:N-1)';
 jp1 = j + 1;
@@ -271,8 +276,38 @@ for g = 1:ng
     Izero{g}  = A0 - A2;
     Iminus{g} = 0.5 * (A2 - A1);
 
+    % Preassemble both history kernels in chronological order.
+    % Each step uses a suffix; only the startup entries differ.
+    Kg = zeros(N,2);
+    Kg(:,1) = flipud(B{g});
+    if N >= 2
+        Kg(N,2) = Iplus{g}(2) + Izero{g}(1);
+    end
+    if N >= 3
+        w = Iplus{g}(3:end) + Izero{g}(2:end-1) ...
+            + Iminus{g}(1:end-2);
+        Kg(2:N-1,2) = flipud(w);
+    end
+    K{g} = Kg;
+
+    % Startup / boundary coefficients, with V4 arithmetic order.
+    e0 = J0all{g};
+    e1 = J1all{g};
+    if N >= 2
+        e0(2:end) = e0(2:end) + Iminus{g}(1:end-1);
+        e1(2:end) = e1(2:end) + Izero{g}(1:end-1);
+    end
+    if N >= 3
+        e1(3:end) = e1(3:end) + Iminus{g}(1:end-2);
+    end
+    edge0{g} = e0;
+    edge1{g} = e1;
+    new0(g) = J1all{g}(1);
+    newQ(g) = Iplus{g}(1);
+
 end
 
+clear B J0all J1all Iplus Izero Iminus Kg w e0 e1
 facC_comp = facC_group(group_id);
 
 
@@ -297,27 +332,24 @@ for n = 0:N-1
 
         idx = groups{g};
 
-        bg = B{g}(np1:-1:1);
+        % Extract both preassembled kernels in one operation.
+        Q = K{g}(N-n:N,:);
+        Q(1,2) = edge0{g}(np1);
+        if n >= 1
+            Q(2,2) = edge1{g}(np1);
+        end
 
-        Cg = local_weights_row( ...
-            n, ...
-            J0all{g}, ...
-            J1all{g}, ...
-            Iplus{g}, ...
-            Izero{g}, ...
-            Iminus{g});
+        % Same matrix product and history layout as V4.
+        Fhist = fval(1:np1,idx);
+        H = (Q.' * Fhist).';
+        yp(idx) = y0(idx) + facP_group(g)*H(:,1);
+        histC(idx) = H(:,2);
 
-        % Fractional Adams--Bashforth predictor
-        yp(idx) = y0(idx) ...
-            + facP_group(g) * ...
-            (fval(idx,1:np1) * bg);
-
-        % Known history part of the implicit corrector
-        histC(idx) = ...
-            fval(idx,1:np1) * Cg(1:np1).';
-
-        % Coefficient multiplying f(t_{n+1},y_{n+1})
-        cnew(idx) = Cg(end);
+        if n == 0
+            cnew(idx) = new0(g);
+        else
+            cnew(idx) = newQ(g);
+        end
 
     end
 
@@ -452,7 +484,7 @@ for n = 0:N-1
                'solution at step %d.'],np1);
     end
 
-    fval(:,n+2) = ftmp;
+    fval(n+2,:) = ftmp.';
 
     itcount(np1) = it;
 
@@ -511,101 +543,6 @@ else
 end
 
 end
-
-% ============================================================
-% Local assembled corrector weights
-% ============================================================
-
-function C = local_weights_row( ...
-    n,J0all,J1all,Iplus,Izero,Iminus)
-
-% Return the complete assembled corrector weight row
-%
-%   C = [omega_{n+1,0}, ..., omega_{n+1,n+1}]
-%
-% for one fractional order.
-%
-% The first interval [t0,t1] uses linear startup interpolation.
-% All subsequent intervals use backward quadratic interpolation.
-
-C = zeros(1,n+2);
-
-
-% ------------------------------------------------------------
-% First time step: linear startup only
-% ------------------------------------------------------------
-
-if n == 0
-
-    C(1) = J0all(1);
-    C(2) = J1all(1);
-
-    return;
-
-end
-
-
-% ------------------------------------------------------------
-% Coefficient of node t0
-% ------------------------------------------------------------
-
-C(1) = J0all(n+1) + Iminus(n);
-
-
-% ------------------------------------------------------------
-% Coefficient of node t1
-% ------------------------------------------------------------
-
-C(2) = J1all(n+1) + Izero(n);
-
-if n >= 2
-    C(2) = C(2) + Iminus(n-1);
-end
-
-
-% ------------------------------------------------------------
-% Interior nodes: 2 <= m <= n-1
-% ------------------------------------------------------------
-
-if n >= 3
-
-    m = 2:n-1;
-    C(m+1) = Iplus(n-m+2) + Izero(n-m+1) + Iminus(n-m);
-
-end
-
-
-% ------------------------------------------------------------
-% Node t_n
-% ------------------------------------------------------------
-
-if n >= 2
-
-    C(n+1) = ...
-        Iplus(2) ...
-        + Izero(1);
-
-end
-
-
-% ------------------------------------------------------------
-% New node t_{n+1}
-% ------------------------------------------------------------
-
-C(n+2) = Iplus(1);
-
-
-% ------------------------------------------------------------
-% Special case n = 1
-% ------------------------------------------------------------
-
-if n == 1
-    C(3) = Iplus(1);
-end
-
-
-end
-
 
 % ============================================================
 % Group equal or nearly equal fractional orders
