@@ -61,9 +61,10 @@ f(t,y) = Γ(2+α) · t + [Γ(3)/Γ(3−α)] · t<sup>2−α</sup>
 
 For Example 1, at a target maximum nodal error of 10⁻⁸, LIL_nc achieved a computational speedup of approximately **73.5** relative to ABM PECE and **20.4** relative to FDE12 on the tested mesh sequence.
 
-Computational efficiency depends on solution regularity, requested accuracy, and implementation. LIL_nc retains direct full-memory evaluation, while FDE12 uses FFT-based acceleration.
+Computational efficiency depends on solution regularity, requested accuracy, and implementation. In particular, FDE12 benefits from FFT-based acceleration of the memory terms, whereas the current optimized implementation of LIL_nc does not yet incorporate FFT acceleration. The reported execution times therefore reflect the performance of the current software implementations rather than the intrinsic computational efficiency of the underlying numerical methods.
 
 The ABM baseline uses a single PECE correction; LIL_nc and FDE12 use iterative correction.
+
 
 ## Reproducing the numerical experiments
 
